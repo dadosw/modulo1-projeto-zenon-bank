@@ -1,9 +1,11 @@
 package br.com.zenon.fraud;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.List;
 
 public class Main {
-    void main() {
+    void main() throws IOException {
         Transaction transaction1 = new Transaction(1, TransactionType.PAYMENT, new BigDecimal("9839.64"),
                 new TransactionCustomer("C1231006815", new BigDecimal("170136.0"), new BigDecimal("160296.36")),
                 new TransactionCustomer("M1979787155", new BigDecimal("0.0"), new BigDecimal("0.0")),
@@ -15,5 +17,12 @@ public class Main {
 
         IO.println(transaction1);
         IO.println(transaction2);
+
+        TransactionIngestor ti = new TransactionIngestor("./data/PS_20174392719_1491204439457_log.csv");
+        List<Transaction> transactions = ti.getTransactions(1000);
+        IO.println((long) transactions.size());
+        for(int i = 0; i < 10; i++) {
+            IO.println(transactions.get(i));
+        }
     }
 }
