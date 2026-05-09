@@ -1,7 +1,9 @@
 package br.com.zenon.fraud;
 
+import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.List;
 
 public class Main {
@@ -23,6 +25,17 @@ public class Main {
         IO.println((long) transactions.size());
         for(int i = 0; i < 10; i++) {
             IO.println(transactions.get(i));
+        }
+
+        Path path = Path.of("./data/paysim_with_bad_data.csv");
+        File file = path.toFile();
+        int size = (int) file.length();
+        IO.println("Tamanho do arquivo: " + (long) size);
+        TransactionIngestor ti2 = new TransactionIngestor("./data/paysim_with_bad_data.csv");
+        List<Transaction> transactions2 = ti2.getTransactions(size);
+        IO.println((long) transactions2.size());
+        for (Transaction transaction : transactions2) {
+            IO.println(transaction);
         }
     }
 }

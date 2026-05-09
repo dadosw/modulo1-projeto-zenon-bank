@@ -33,24 +33,28 @@ public class TransactionIngestor {
                     continue;
                 }
                 String[] lineChunks = line.split(",");
-                Transaction transaction = new Transaction(
-                        Integer.parseInt(lineChunks[0]),
-                        TransactionType.valueOf(lineChunks[1]),
-                        new BigDecimal(lineChunks[2]),
-                        new TransactionCustomer(
-                                lineChunks[3],
-                                new BigDecimal(lineChunks[4]),
-                                new BigDecimal(lineChunks[5])
-                        ),
-                        new TransactionCustomer(
-                                lineChunks[6],
-                                new BigDecimal(lineChunks[7]),
-                                new BigDecimal(lineChunks[8])
-                        ),
-                        lineChunks[9].equals("1"),
-                        lineChunks[10].equals("1")
-                );
-                transactions.add(transaction);
+                try {
+                    Transaction transaction = new Transaction(
+                            Integer.parseInt(lineChunks[0]),
+                            TransactionType.valueOf(lineChunks[1]),
+                            new BigDecimal(lineChunks[2]),
+                            new TransactionCustomer(
+                                    lineChunks[3],
+                                    new BigDecimal(lineChunks[4]),
+                                    new BigDecimal(lineChunks[5])
+                            ),
+                            new TransactionCustomer(
+                                    lineChunks[6],
+                                    new BigDecimal(lineChunks[7]),
+                                    new BigDecimal(lineChunks[8])
+                            ),
+                            lineChunks[9].equals("1"),
+                            lineChunks[10].equals("1")
+                    );
+                    transactions.add(transaction);
+                } catch (Exception e) {
+                    IO.println("ERRO: " + line + e.getMessage());
+                }
                 count += 1;
                 if (count > maxLines) {
                     break;
