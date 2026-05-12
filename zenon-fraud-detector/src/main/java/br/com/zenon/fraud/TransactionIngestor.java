@@ -5,11 +5,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Stream;
+import java.util.*;
 
 public class TransactionIngestor {
     private final String fileName;
@@ -18,50 +14,46 @@ public class TransactionIngestor {
         this.fileName = fileName;
     }
 
-    public List<Transaction> getTransactions(int maxLines) throws IOException {
-        List<Transaction> transactions = new ArrayList<>();
-
+    public List<Transaction> getTransactions(int maxLines) {
         Path path = Paths.get(fileName);
-        File file = path.toFile();
-        if (file.exists()) {
-            BufferedReader br = new BufferedReader(new FileReader(file));
-            int count = 0;
-            String line;
-            while ((line = br.readLine()) != null) {
-                if (count == 0) {
-                    count++;
-                    continue;
-                }
-                String[] lineChunks = line.split(",");
-                try {
-                    Transaction transaction = new Transaction(
-                            Integer.parseInt(lineChunks[0]),
-                            TransactionType.valueOf(lineChunks[1]),
-                            new BigDecimal(lineChunks[2]),
-                            new TransactionCustomer(
-                                    lineChunks[3],
-                                    new BigDecimal(lineChunks[4]),
-                                    new BigDecimal(lineChunks[5])
-                            ),
-                            new TransactionCustomer(
-                                    lineChunks[6],
-                                    new BigDecimal(lineChunks[7]),
-                                    new BigDecimal(lineChunks[8])
-                            ),
-                            lineChunks[9].equals("1"),
-                            lineChunks[10].equals("1")
-                    );
-                    transactions.add(transaction);
-                } catch (Exception e) {
-                    IO.println("ERRO: " + line + e.getMessage());
-                }
-                count += 1;
-                if (count > maxLines) {
-                    break;
-                }
-            }
+        try {
+            List<String> lines = Files.readAllLines(path);
+            return lines.stream()
+                    .skip(1)
+                    .limit(maxLines)
+                    .map(this::parseTransaction)
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .toList();
+        } catch (Exception e) {
+            throw new RuntimeException("Erro ao ler o arquivo: " + fileName);
         }
+    }
 
-        return transactions;
+    private Optional<Transaction> parseTransaction(String line) {
+        String[] lineChunks = line.split(",");
+        try {
+            Transaction transaction = new Transaction(
+                    Integer.parseInt(lineChunks[0]),
+                    TransactionType.valueOf(lineChunks[1]),
+                    new BigDecimal(lineChunks[2]),
+                    new TransactionCustomer(
+                            lineChunks[3],
+                            new BigDecimal(lineChunks[4]),
+                            new BigDecimal(lineChunks[5])
+                    ),
+                    new TransactionCustomer(
+                            lineChunks[6],
+                            new BigDecimal(lineChunks[7]),
+                            new BigDecimal(lineChunks[8])
+                    ),
+                    lineChunks[9].equals("1"),
+                    lineChunks[10].equals("1")
+            );
+            return Optional.of(transaction);
+        } catch (Exception e) {
+            System.err.println("Erro ao fazer o parse da linha: " + line + " => " + e.getMessage());
+            return Optional.empty();
+        }
     }
 }
