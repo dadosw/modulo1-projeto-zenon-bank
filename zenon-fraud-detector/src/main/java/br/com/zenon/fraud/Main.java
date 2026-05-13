@@ -38,5 +38,13 @@ public class Main {
         List<Transaction> transactions2 = ti2.getTransactions(size);
         IO.println("Identificadas " + (long) transactions2.size() + " transações");
         transactions2.forEach(System.out::println);
+
+        IO.println("-------------------------------------------------------------------------------------------------");
+
+        List<Transaction> t3 = ti.getTransactions(50000);
+        FraudAnalyzer analyzer = new FraudAnalyzer(t3);
+        analyzer.analyze();
     }
+
+
 }
