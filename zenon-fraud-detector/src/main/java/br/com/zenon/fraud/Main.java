@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 public class Main {
     void main() throws IOException {
@@ -44,6 +45,25 @@ public class Main {
         List<Transaction> t3 = ti.getTransactions(50000);
         FraudAnalyzer analyzer = new FraudAnalyzer(t3);
         analyzer.analyze();
+
+        IO.println("-------------------------------------------------------------------------------------------------");
+
+        TransactionRepository tlr = new TransactionListRepository("./data/PS_20174392719_1491204439457_log.csv");
+        Optional<List<Transaction>> c1231006815 = tlr.getTransactionsByOriginName("C1231006815");
+        Optional<List<Transaction>> C12345 = tlr.getTransactionsByOriginName("C12345");
+
+        // C1868032458
+        IO.println("Com lista >>>>>>>>>>>>>>>>>>>>>>");
+        long inicio = System.nanoTime();
+        tlr.getTransactionsByOriginName("C1868032458");
+        long fin = System.nanoTime();
+        IO.println("List: tempo decorrido: " + (fin - inicio) + " nanos");
+        IO.println("Com Map >>>>>>>>>>>>>>>>>>>>>>>");
+        TransactionRepository tmr = new TransactionMapRepository("./data/PS_20174392719_1491204439457_log.csv");
+        inicio = System.nanoTime();
+        tmr.getTransactionsByOriginName("C1868032458");
+        fin = System.nanoTime();
+        IO.println("Map: tempo decorrido: " + (fin - inicio) + " nanos");
     }
 
 

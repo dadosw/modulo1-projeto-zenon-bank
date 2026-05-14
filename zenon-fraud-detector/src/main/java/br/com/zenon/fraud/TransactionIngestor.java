@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class TransactionIngestor {
     private final String fileName;
@@ -25,6 +27,27 @@ public class TransactionIngestor {
                     .filter(Optional::isPresent)
                     .map(Optional::get)
                     .toList();
+        } catch (Exception e) {
+            throw new RuntimeException("Erro ao ler o arquivo: " + fileName);
+        }
+    }
+
+    public Map<String, Transaction> getTransactionsMap(int maxLines) {
+        Path path = Paths.get(fileName);
+        try {
+            List<String> lines = Files.readAllLines(path);
+            return lines.stream()
+                    .skip(1)
+                    .limit(maxLines)
+                    .map(this::parseTransaction)
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .collect(
+                            Collectors.toMap(
+                                    t -> t.origin().name(),
+                                    Function.identity()
+                            )
+                    );
         } catch (Exception e) {
             throw new RuntimeException("Erro ao ler o arquivo: " + fileName);
         }
