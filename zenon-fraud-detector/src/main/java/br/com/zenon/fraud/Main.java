@@ -86,6 +86,12 @@ public class Main {
                 .ifPresentOrElse(IO::println, () -> IO.println("Transacao nao encontrada para " + lastOriginName));
         endTimeList = System.nanoTime();
         IO.println("Tempo de busca - Map (ms): " + (endTimeList - startTimeList) / 1_000_000.0);
+
+
+        IO.println("-------------------------------------------------------------------------------------------------");
+
+        TransactionIngestor ingestor = new TransactionIngestor();
+        var lista = ingestor.getTransactions(10000000, "./data/PS_20174392719_1491204439457_log.csv");
     }
 
 
