@@ -1,27 +1,22 @@
 package br.com.zenon.fraud;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public class TransactionListRepository implements TransactionRepository {
-    private final String fileName;
+    private final List<Transaction> transactions;
 
-    public TransactionListRepository(String fileName) {
-        this.fileName = fileName;
+    public TransactionListRepository(List<Transaction> transactions) {
+        Objects.requireNonNull(transactions);
+        this.transactions = transactions;
     }
 
     @Override
-    public Optional<List<Transaction>> getTransactionsByOriginName(String originName) {
-        TransactionIngestor transactionIngestor = new TransactionIngestor(fileName);
-        List<Transaction> transactions = transactionIngestor.getTransactions(100000);
-        Optional<List<Transaction>> list = Optional.of(transactions.stream()
+    public Optional<Transaction> getTransactionsByOriginName(String originName) {
+        return transactions
+                .stream()
                 .filter(t -> t.origin().name().equals(originName))
-                .toList());
-        if(!list.get().isEmpty()){
-            list.get().forEach(System.out::println);
-        } else {
-            IO.println("Transação não encontrada para o cliente " + originName);
-        }
-        return list;
+                .findFirst();
     }
 }

@@ -2,52 +2,55 @@ package br.com.zenon.fraud;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class FraudAnalyzer {
     private final List<Transaction> transactions;
 
     public FraudAnalyzer(List<Transaction> transactions) {
+        Objects.requireNonNull(transactions, "transactions must not be null");
         this.transactions = transactions;
     }
 
-    public void analyze() {
-        List<Transaction> frauds = transactions.stream().filter(Transaction::isFraud).toList();
-        IO.println("1. Total de Fraudes: " + frauds.size());
+    private Stream<Transaction> fraudStream() {
+        return transactions.stream()
+                .filter(Transaction::isFraud);
+    }
 
-        List<Transaction> top3 = transactions.stream().sorted(Comparator.comparing(Transaction::amount).reversed()).limit(3).toList();
-        IO.println("2. Top 3 Fraudes de Maior Valor:");
+    private Stream<Transaction> highestAmountFraudStream() {
+        return fraudStream()
+                .sorted(Comparator.comparing(Transaction::amount).reversed());
+    }
 
-        NumberFormat moedaBR = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
-        top3.stream()
+    public Long countFrauds() {
+        return fraudStream().count();
+    }
+
+    public List<BigDecimal> top3AmountFrauds(int limit) {
+        return highestAmountFraudStream()
                 .map(Transaction::amount)
-                .map(moedaBR::format)
-                .forEach(System.out::println);
+                .limit(limit)
+                .toList();
+    }
 
-        IO.println("3. Clientes Suspeitos:");
-        List<Transaction> top5 = transactions.stream().sorted(Comparator.comparing(Transaction::amount).reversed()).limit(5).toList();
-        top5.stream().map(t -> t.origin().name()).distinct().forEach(System.out::println);
+    public List<String> topSuspiciousFraudClients(int limit) {
+        return highestAmountFraudStream()
+                .map(t -> t.origin().name())
+                .distinct()
+                .limit(limit)
+                .toList();
+    }
 
-        BigDecimal prejuizo = transactions.stream()
+    public BigDecimal totalFraudLoss() {
+        return fraudStream()
                 .map(Transaction::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        IO.println("4. Prejuízo Total: " + moedaBR.format(prejuizo));
+    }
 
-        Map<TransactionType, Long> countTransactionByType = transactions.stream()
-                .collect(
-                        Collectors.groupingBy(
-                                Transaction::type,
-                                Collectors.counting()
-                        )
-                );
-        IO.println("5. Fraudes Por Tipo:");
-        NumberFormat intBR = NumberFormat.getNumberInstance(Locale.of("pt", "BR"));
-        countTransactionByType.forEach((type, count) -> {
-            IO.println(" - " + type.name() + ": " + intBR.format(count));
-        });
+    public Map<TransactionType, Long> countFraudTransactionsByType() {
+        return fraudStream()
+                .collect(Collectors.groupingBy(Transaction::type, Collectors.counting()));
     }
 }

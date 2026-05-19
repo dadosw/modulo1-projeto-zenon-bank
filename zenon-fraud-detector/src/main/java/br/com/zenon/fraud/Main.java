@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class Main {
@@ -22,8 +23,8 @@ public class Main {
         IO.println(transaction1);
         IO.println(transaction2);
 
-        TransactionIngestor ti = new TransactionIngestor("./data/PS_20174392719_1491204439457_log.csv");
-        List<Transaction> transactions = ti.getTransactions(1000);
+        TransactionIngestor ti = new TransactionIngestor();
+        List<Transaction> transactions = ti.getTransactions(1000, "./data/PS_20174392719_1491204439457_log.csv");
         IO.println((long) transactions.size());
         for(int i = 0; i < 10; i++) {
             IO.println(transactions.get(i));
@@ -35,35 +36,56 @@ public class Main {
 
         int size = (int) Files.readAllLines(path).size();
         IO.println("Tamanho do arquivo: " + (long) size);
-        TransactionIngestor ti2 = new TransactionIngestor("./data/paysim_with_bad_data.csv");
-        List<Transaction> transactions2 = ti2.getTransactions(size);
+        TransactionIngestor ti2 = new TransactionIngestor();
+        List<Transaction> transactions2 = ti2.getTransactions(size, "./data/paysim_with_bad_data.csv");
         IO.println("Identificadas " + (long) transactions2.size() + " transações");
         transactions2.forEach(System.out::println);
 
         IO.println("-------------------------------------------------------------------------------------------------");
 
-        List<Transaction> t3 = ti.getTransactions(50000);
+        List<Transaction> t3 = ti.getTransactions(50000, "data/PS_20174392719_1491204439457_log.csv");
         FraudAnalyzer analyzer = new FraudAnalyzer(t3);
-        analyzer.analyze();
+        IO.println("1. Total de Fraudes: " + analyzer.countFrauds());
+        IO.println("2. Top 3 Fraudes de Maior Valor:");
+        List<BigDecimal> top3frauds = analyzer.top3AmountFrauds(3);
+        top3frauds.forEach(a -> IO.println("- %.2f".formatted(a)));
+        IO.println("3. Clientes Suspeitos:");
+        analyzer.topSuspiciousFraudClients(5).forEach(System.out::println);
+        IO.println("4. Prejuízo Total: %.2f".formatted(analyzer.totalFraudLoss()));
+        IO.println("5. Fraudes por Tipo:");
+        Map<TransactionType, Long> transactionTypeLongMap = analyzer.countFraudTransactionsByType();
+        transactionTypeLongMap.forEach((type, count) -> {IO.println(" - " + type.name() + ": " + count);});
+
+
 
         IO.println("-------------------------------------------------------------------------------------------------");
+        TransactionIngestor transactionIngestor = new TransactionIngestor();
+        List<Transaction> transactions1 = transactionIngestor.getTransactions(100000, "./data/PS_20174392719_1491204439457_log.csv");
 
-        TransactionRepository tlr = new TransactionListRepository("./data/PS_20174392719_1491204439457_log.csv");
-        Optional<List<Transaction>> c1231006815 = tlr.getTransactionsByOriginName("C1231006815");
-        Optional<List<Transaction>> C12345 = tlr.getTransactionsByOriginName("C12345");
+        TransactionRepository tlr = new TransactionListRepository(transactions1);
 
-        // C1868032458
-        IO.println("Com lista >>>>>>>>>>>>>>>>>>>>>>");
-        long inicio = System.nanoTime();
-        tlr.getTransactionsByOriginName("C1868032458");
-        long fin = System.nanoTime();
-        IO.println("List: tempo decorrido: " + (fin - inicio) + " nanos");
-        IO.println("Com Map >>>>>>>>>>>>>>>>>>>>>>>");
-        TransactionRepository tmr = new TransactionMapRepository("./data/PS_20174392719_1491204439457_log.csv");
-        inicio = System.nanoTime();
-        tmr.getTransactionsByOriginName("C1868032458");
-        fin = System.nanoTime();
-        IO.println("Map: tempo decorrido: " + (fin - inicio) + " nanos");
+        String existingOriginName = "C1231006815";
+        tlr.getTransactionsByOriginName(existingOriginName)
+                .ifPresentOrElse(System.out::println, () -> IO.println("Nenhuma transaction encontrada para " + existingOriginName));
+
+        String notFoundOriginName = "C12345";
+        tlr.getTransactionsByOriginName(notFoundOriginName)
+                .ifPresentOrElse(System.out::println, () -> IO.println("Nenhuma transação encontrada para " + notFoundOriginName));
+
+        String lastOriginName = "C1868032458";
+
+        long startTimeList = System.nanoTime();
+        tlr.getTransactionsByOriginName(lastOriginName)
+                .ifPresentOrElse(IO::println, () -> IO.println("Transacao nao encontrada para " + lastOriginName));
+        long endTimeList = System.nanoTime();
+        IO.println("Tempo de busca - List (ms): " + (endTimeList - startTimeList) / 1_000_000.0);
+
+        TransactionRepository transactionRepository = new TransactionMapRepository(transactions1);
+        startTimeList = System.nanoTime();
+        transactionRepository.getTransactionsByOriginName(lastOriginName)
+                .ifPresentOrElse(IO::println, () -> IO.println("Transacao nao encontrada para " + lastOriginName));
+        endTimeList = System.nanoTime();
+        IO.println("Tempo de busca - Map (ms): " + (endTimeList - startTimeList) / 1_000_000.0);
     }
 
 
